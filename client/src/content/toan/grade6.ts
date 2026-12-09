@@ -818,23 +818,23 @@ const DANG_8_TOAN_THUC_TE: Exam = {
       id: 't6-dang8-mcq-3',
       type: 'mcq',
       prompt:
-        'Số học sinh của một khối khi xếp hàng $3$, hàng $4$, hàng $5$ đều thừa $1$ em. Biết số học sinh trong khoảng từ $100$ đến $150$. Số học sinh của khối đó là:',
-      options: ['$121$', '$120$', '$119$', '$141$'],
+        'Số học sinh của một khối khi xếp hàng $10$, hàng $12$ hay hàng $15$ đều vừa đủ, không thừa em nào. Biết số học sinh trong khoảng từ $100$ đến $150$. Số học sinh của khối đó là:',
+      options: ['$120$', '$130$', '$150$', '$60$'],
       correctIndex: 0,
       explanation:
-        'Gọi số học sinh là $x$ ($100 \\le x \\le 150$). Vì xếp hàng $3$, $4$, $5$ đều thừa $1$ em nên $(x - 1) \\in \\text{BC}(3, 4, 5)$.\n$\\text{BCNN}(3, 4, 5) = 60$ nên $x - 1 \\in \\{0; 60; 120; 180; \\dots\\}$.\nVì $99 \\le x - 1 \\le 149$ nên $x - 1 = 120$, suy ra $x = 121$.\nVậy khối đó có $121$ học sinh.',
+        'Gọi số học sinh là $x$ ($100 \\le x \\le 150$). Vì $x \\vdots 10$, $x \\vdots 12$, $x \\vdots 15$ nên $x \\in \\text{BC}(10, 12, 15)$.\nTa có $10 = 2 \\cdot 5$, $12 = 2^2 \\cdot 3$, $15 = 3 \\cdot 5$ nên $\\text{BCNN}(10, 12, 15) = 2^2 \\cdot 3 \\cdot 5 = 60$.\n$\\text{BC}(10, 12, 15) = \\{0; 60; 120; 180; \\dots\\}$. Vì $100 \\le x \\le 150$ nên $x = 120$.\nVậy khối đó có $120$ học sinh.',
       topic: TOPICS.CHIA_HET,
-      difficulty: 'van-dung-cao',
+      difficulty: 'van-dung',
     },
     {
       id: 't6-dang8-mcq-4',
       type: 'mcq',
       prompt:
-        'Cô giáo có $48$ cây bút, $60$ quyển vở và $72$ tập giấy. Cô muốn chia đều số bút, vở và giấy vào các phần quà sao cho mỗi loại được chia đều vào các phần. Có thể chia được **nhiều nhất** bao nhiêu phần quà?',
-      options: ['$6$', '$24$', '$4$', '$12$'],
+        'Một đội đồng diễn thể dục khi xếp hàng $15$, hàng $18$ hay hàng $20$ người đều vừa đủ, không thừa người nào. Biết số người trong khoảng từ $300$ đến $400$. Số người của đội đồng diễn là:',
+      options: ['$300$', '$380$', '$390$', '$360$'],
       correctIndex: 3,
       explanation:
-        'Gọi số phần quà là $a$ (lớn nhất). Vì $48 \\vdots a$, $60 \\vdots a$, $72 \\vdots a$ và $a$ lớn nhất nên $a = \\text{ƯCLN}(48, 60, 72)$.\nTa có $48 = 2^4 \\cdot 3$, $60 = 2^2 \\cdot 3 \\cdot 5$, $72 = 2^3 \\cdot 3^2$ nên $\\text{ƯCLN}(48, 60, 72) = 2^2 \\cdot 3 = 12$.\nVậy chia được nhiều nhất $12$ phần quà (mỗi phần có $4$ bút, $5$ vở, $6$ tập giấy).',
+        'Gọi số người là $x$ ($300 \\le x \\le 400$). Vì $x \\vdots 15$, $x \\vdots 18$, $x \\vdots 20$ nên $x \\in \\text{BC}(15, 18, 20)$.\nTa có $15 = 3 \\cdot 5$, $18 = 2 \\cdot 3^2$, $20 = 2^2 \\cdot 5$ nên $\\text{BCNN}(15, 18, 20) = 2^2 \\cdot 3^2 \\cdot 5 = 180$.\n$\\text{BC}(15, 18, 20) = \\{0; 180; 360; 540; \\dots\\}$. Vì $300 \\le x \\le 400$ nên $x = 360$.\nVậy đội đồng diễn có $360$ người.',
       topic: TOPICS.CHIA_HET,
       difficulty: 'van-dung',
     },
@@ -842,13 +842,13 @@ const DANG_8_TOAN_THUC_TE: Exam = {
       id: 't6-dang8-mcq-5',
       type: 'mcq',
       prompt:
-        'Hai xe buýt cùng xuất phát tại một bến lúc $6$ giờ sáng. Cứ $10$ phút lại có một chuyến xe tuyến A rời bến, cứ $15$ phút lại có một chuyến xe tuyến B rời bến. Hỏi lần tiếp theo hai xe cùng rời bến là lúc mấy giờ?',
-      options: ['$6$ giờ $25$ phút', '$6$ giờ $30$ phút', '$6$ giờ $15$ phút', '$8$ giờ $30$ phút'],
+        'Một cửa hàng có khoảng từ $200$ đến $300$ quyển vở. Nếu bó thành từng bó $10$ quyển, $12$ quyển hoặc $16$ quyển thì đều vừa đủ, không thừa quyển nào. Số quyển vở của cửa hàng là:',
+      options: ['$200$', '$240$', '$280$', '$300$'],
       correctIndex: 1,
       explanation:
-        'Thời gian ngắn nhất để hai xe lại cùng rời bến là $\\text{BCNN}(10, 15)$.\nTa có $10 = 2 \\cdot 5$, $15 = 3 \\cdot 5$ nên $\\text{BCNN}(10, 15) = 2 \\cdot 3 \\cdot 5 = 30$ (phút).\nVậy lần tiếp theo hai xe cùng rời bến là lúc $6$ giờ $30$ phút.',
+        'Gọi số quyển vở là $x$ ($200 \\le x \\le 300$). Vì $x \\vdots 10$, $x \\vdots 12$, $x \\vdots 16$ nên $x \\in \\text{BC}(10, 12, 16)$.\nTa có $10 = 2 \\cdot 5$, $12 = 2^2 \\cdot 3$, $16 = 2^4$ nên $\\text{BCNN}(10, 12, 16) = 2^4 \\cdot 3 \\cdot 5 = 240$.\n$\\text{BC}(10, 12, 16) = \\{0; 240; 480; \\dots\\}$. Vì $200 \\le x \\le 300$ nên $x = 240$.\nVậy cửa hàng có $240$ quyển vở.',
       topic: TOPICS.CHIA_HET,
-      difficulty: 'thong-hieu',
+      difficulty: 'van-dung',
     },
   ],
 };
