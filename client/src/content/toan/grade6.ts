@@ -775,4 +775,82 @@ export const GRADE_6_CONFIG: GradeGeneratorConfig = {
   saGenerators,
 };
 
-export const GRADE_6_EXAMS: Exam[] = buildGradeExams(GRADE_6_CONFIG);
+// Đề cố định: Dạng 8 - Toán thực tế (ƯCLN - BCNN), 5 câu trắc nghiệm
+const DANG_8_TOAN_THUC_TE: Exam = {
+  id: 'toan-6-dang-8-toan-thuc-te',
+  subjectId: 'toan',
+  grade: 6,
+  title: 'Dạng 8 - Toán thực tế (ƯCLN - BCNN)',
+  subtitle: '5 câu trắc nghiệm kèm lời giải chi tiết',
+  category: 'kiem-tra-15p',
+  textbook: 'chung',
+  term: 'HK1',
+  schoolYear: '2026-2027',
+  durationMinutes: 15,
+  topics: [TOPICS.CHIA_HET],
+  sourceNote: 'Đề cương ôn tập HK1 - Dạng 8: Toán thực tế',
+  questions: [
+    {
+      id: 't6-dang8-mcq-1',
+      type: 'mcq',
+      prompt:
+        'Một trường THCS tổ chức cho học sinh khối 6 tham gia tiết học ngoài nhà trường tại Bảo tàng Hồ Chí Minh. Nếu xếp $20$ em hay $24$ em hay $36$ em lên một xe thì đều vừa đủ, không thừa học sinh nào. Biết số học sinh khoảng từ $350$ đến $400$. Số học sinh khối 6 tham gia là:',
+      options: ['$380$', '$360$', '$720$', '$396$'],
+      correctIndex: 1,
+      explanation:
+        'Gọi số học sinh là $x$ ($350 \\le x \\le 400$). Vì $x \\vdots 20$, $x \\vdots 24$, $x \\vdots 36$ nên $x \\in \\text{BC}(20, 24, 36)$.\nTa có $20 = 2^2 \\cdot 5$, $24 = 2^3 \\cdot 3$, $36 = 2^2 \\cdot 3^2$ nên $\\text{BCNN}(20, 24, 36) = 2^3 \\cdot 3^2 \\cdot 5 = 360$.\n$\\text{BC}(20, 24, 36) = B(360) = \\{0; 360; 720; \\dots\\}$. Vì $350 \\le x \\le 400$ nên $x = 360$.\nVậy có $360$ học sinh.',
+      topic: TOPICS.CHIA_HET,
+      difficulty: 'van-dung',
+    },
+    {
+      id: 't6-dang8-mcq-2',
+      type: 'mcq',
+      prompt:
+        'Thư viện một trường có khoảng từ $500$ đến $600$ quyển sách. Nếu xếp vào giá sách mỗi ngăn $12$ quyển, $15$ quyển hoặc $18$ quyển thì vừa đủ ngăn. Số sách của thư viện là:',
+      options: ['$520$', '$600$', '$540$', '$570$'],
+      correctIndex: 2,
+      explanation:
+        'Gọi số sách là $x$ ($500 \\le x \\le 600$). Vì $x \\vdots 12$, $x \\vdots 15$, $x \\vdots 18$ nên $x \\in \\text{BC}(12, 15, 18)$.\nTa có $12 = 2^2 \\cdot 3$, $15 = 3 \\cdot 5$, $18 = 2 \\cdot 3^2$ nên $\\text{BCNN}(12, 15, 18) = 2^2 \\cdot 3^2 \\cdot 5 = 180$.\n$\\text{BC}(12, 15, 18) = \\{0; 180; 360; 540; 720; \\dots\\}$. Vì $500 \\le x \\le 600$ nên $x = 540$.\nVậy thư viện có $540$ quyển sách.',
+      topic: TOPICS.CHIA_HET,
+      difficulty: 'van-dung',
+    },
+    {
+      id: 't6-dang8-mcq-3',
+      type: 'mcq',
+      prompt:
+        'Số học sinh của một khối khi xếp hàng $3$, hàng $4$, hàng $5$ đều thừa $1$ em. Biết số học sinh trong khoảng từ $100$ đến $150$. Số học sinh của khối đó là:',
+      options: ['$121$', '$120$', '$119$', '$141$'],
+      correctIndex: 0,
+      explanation:
+        'Gọi số học sinh là $x$ ($100 \\le x \\le 150$). Vì xếp hàng $3$, $4$, $5$ đều thừa $1$ em nên $(x - 1) \\in \\text{BC}(3, 4, 5)$.\n$\\text{BCNN}(3, 4, 5) = 60$ nên $x - 1 \\in \\{0; 60; 120; 180; \\dots\\}$.\nVì $99 \\le x - 1 \\le 149$ nên $x - 1 = 120$, suy ra $x = 121$.\nVậy khối đó có $121$ học sinh.',
+      topic: TOPICS.CHIA_HET,
+      difficulty: 'van-dung-cao',
+    },
+    {
+      id: 't6-dang8-mcq-4',
+      type: 'mcq',
+      prompt:
+        'Cô giáo có $48$ cây bút, $60$ quyển vở và $72$ tập giấy. Cô muốn chia đều số bút, vở và giấy vào các phần quà sao cho mỗi loại được chia đều vào các phần. Có thể chia được **nhiều nhất** bao nhiêu phần quà?',
+      options: ['$6$', '$24$', '$4$', '$12$'],
+      correctIndex: 3,
+      explanation:
+        'Gọi số phần quà là $a$ (lớn nhất). Vì $48 \\vdots a$, $60 \\vdots a$, $72 \\vdots a$ và $a$ lớn nhất nên $a = \\text{ƯCLN}(48, 60, 72)$.\nTa có $48 = 2^4 \\cdot 3$, $60 = 2^2 \\cdot 3 \\cdot 5$, $72 = 2^3 \\cdot 3^2$ nên $\\text{ƯCLN}(48, 60, 72) = 2^2 \\cdot 3 = 12$.\nVậy chia được nhiều nhất $12$ phần quà (mỗi phần có $4$ bút, $5$ vở, $6$ tập giấy).',
+      topic: TOPICS.CHIA_HET,
+      difficulty: 'van-dung',
+    },
+    {
+      id: 't6-dang8-mcq-5',
+      type: 'mcq',
+      prompt:
+        'Hai xe buýt cùng xuất phát tại một bến lúc $6$ giờ sáng. Cứ $10$ phút lại có một chuyến xe tuyến A rời bến, cứ $15$ phút lại có một chuyến xe tuyến B rời bến. Hỏi lần tiếp theo hai xe cùng rời bến là lúc mấy giờ?',
+      options: ['$6$ giờ $25$ phút', '$6$ giờ $30$ phút', '$6$ giờ $15$ phút', '$8$ giờ $30$ phút'],
+      correctIndex: 1,
+      explanation:
+        'Thời gian ngắn nhất để hai xe lại cùng rời bến là $\\text{BCNN}(10, 15)$.\nTa có $10 = 2 \\cdot 5$, $15 = 3 \\cdot 5$ nên $\\text{BCNN}(10, 15) = 2 \\cdot 3 \\cdot 5 = 30$ (phút).\nVậy lần tiếp theo hai xe cùng rời bến là lúc $6$ giờ $30$ phút.',
+      topic: TOPICS.CHIA_HET,
+      difficulty: 'thong-hieu',
+    },
+  ],
+};
+
+export const GRADE_6_EXAMS: Exam[] = [...buildGradeExams(GRADE_6_CONFIG), DANG_8_TOAN_THUC_TE];
