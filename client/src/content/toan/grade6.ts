@@ -780,7 +780,7 @@ const DANG_8_TOAN_THUC_TE: Exam = {
   id: 'toan-6-dang-8-toan-thuc-te',
   subjectId: 'toan',
   grade: 6,
-  title: 'Dạng 8 - Toán thực tế (ƯCLN - BCNN)',
+  title: 'Dạng 8 - Toán thực tế (Bội chung - BCNN)',
   subtitle: '5 câu trắc nghiệm kèm lời giải chi tiết',
   category: 'kiem-tra-15p',
   textbook: 'chung',
