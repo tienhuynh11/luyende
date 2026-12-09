@@ -777,7 +777,7 @@ export const GRADE_6_CONFIG: GradeGeneratorConfig = {
 
 // Đề cố định: Dạng 8 - Toán thực tế (ƯCLN - BCNN), 5 câu trắc nghiệm
 const DANG_8_TOAN_THUC_TE: Exam = {
-  id: 'toan-6-dang-8-toan-thuc-te',
+  id: 'toan-6-dang-8-boi-chung',
   subjectId: 'toan',
   grade: 6,
   title: 'Dạng 8 - Toán thực tế (Bội chung - BCNN)',
