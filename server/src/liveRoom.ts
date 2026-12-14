@@ -214,6 +214,57 @@ function broadcastStatePerRole(room: RoomInstance) {
   }
 }
 
+const STROKE_TOOLS = new Set(['pen', 'highlighter', 'line', 'rect', 'circle', 'eraser']);
+
+function cleanColor(raw: unknown): string {
+  return typeof raw === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(raw) ? raw : '#1c1f21';
+}
+
+function cleanItemId(raw: unknown, prefix: string): string {
+  return typeof raw === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(raw) ? raw : generateId(prefix);
+}
+
+function clamp01(v: unknown, fallback: number): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : fallback;
+}
+
+/** Làm sạch nét vẽ/chữ từ client: chỉ giữ đúng trường, đúng kiểu, giới hạn kích thước. */
+function sanitizeBoardItem(raw: unknown, authorName: string): WhiteboardItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const it = raw as Record<string, unknown>;
+  if (it.kind === 'text') {
+    const text = String(it.text ?? '').trim().slice(0, 300);
+    if (!text) return null;
+    return {
+      id: cleanItemId(it.id, 'txt'),
+      kind: 'text',
+      authorName,
+      color: cleanColor(it.color),
+      fontSize: Math.max(12, Math.min(48, Number(it.fontSize) || 18)),
+      x: clamp01(it.x, 0.1),
+      y: clamp01(it.y, 0.1),
+      text,
+    };
+  }
+  const points = Array.isArray(it.points)
+    ? it.points.slice(0, 1000).map((p) => {
+        const pt = (p ?? {}) as Record<string, unknown>;
+        return { x: clamp01(pt.x, 0), y: clamp01(pt.y, 0) };
+      })
+    : [];
+  if (points.length === 0) return null;
+  return {
+    id: cleanItemId(it.id, 'str'),
+    kind: 'stroke',
+    tool: (STROKE_TOOLS.has(String(it.tool)) ? it.tool : 'pen') as 'pen',
+    authorName,
+    color: cleanColor(it.color),
+    width: Math.max(1, Math.min(36, Number(it.width) || 3)),
+    points,
+  };
+}
+
 export function applyLiveAction(user: AccountPublic, action: LiveActionPayload): { ok: boolean; error?: string } {
   const tid = resolveRoomTeacherId(user);
   if (!tid) return { ok: false, error: 'Tài khoản chưa được gắn với gia sư nào.' };
@@ -264,7 +315,8 @@ export function applyLiveAction(user: AccountPublic, action: LiveActionPayload):
 
   if (action.type === 'live-preview') {
     if (user.role !== 'teacher' && (!state.active || !state.studentCanDraw)) return { ok: true };
-    if (state.active) broadcast(room, 'preview', { pageIndex: state.currentPageIndex, item: action.item }, user.id);
+    const previewItem = sanitizeBoardItem(action.item, user.fullName);
+    if (state.active && previewItem) broadcast(room, 'preview', { pageIndex: state.currentPageIndex, item: previewItem }, user.id);
     return { ok: true };
   }
 
@@ -273,32 +325,8 @@ export function applyLiveAction(user: AccountPublic, action: LiveActionPayload):
       return { ok: false, error: 'Phòng chưa mở hoặc gia sư đang khóa quyền viết bảng.' };
     }
     const page = currentPage(state);
-    let item: WhiteboardItem;
-    if (action.item.kind === 'text') {
-      const text = (action.item.text ?? '').trim().slice(0, 300);
-      if (!text) return { ok: true };
-      item = {
-        id: action.item.id || generateId('txt'),
-        kind: 'text',
-        authorName: user.fullName,
-        color: action.item.color || '#1c1f21',
-        fontSize: Math.max(12, Math.min(48, Number(action.item.fontSize) || 18)),
-        x: Math.max(0, Math.min(1, Number(action.item.x) || 0.1)),
-        y: Math.max(0, Math.min(1, Number(action.item.y) || 0.1)),
-        text,
-      };
-    } else {
-      item = {
-        id: action.item.id || generateId('str'),
-        kind: 'stroke',
-        tool: action.item.tool || 'pen',
-        authorName: user.fullName,
-        color: action.item.color || '#1c1f21',
-        width: Math.max(1, Math.min(36, Number(action.item.width) || 3)),
-        points: Array.isArray(action.item.points) ? action.item.points.slice(0, 1000) : [],
-      };
-      if (item.points.length === 0) return { ok: true };
-    }
+    const item = sanitizeBoardItem(action.item, user.fullName);
+    if (!item) return { ok: true };
 
     page.items.push(item);
     if (page.items.length > 400) page.items = page.items.slice(-400);
@@ -388,7 +416,7 @@ export function applyLiveAction(user: AccountPublic, action: LiveActionPayload):
     if (user.role !== 'teacher' && !state.active) {
       return { ok: false, error: 'Phòng dạy trực tiếp chưa mở.' };
     }
-    const text = (action.text ?? '').trim().slice(0, 1000);
+    const text = String(action.text ?? '').trim().slice(0, 1000);
     if (!text) return { ok: false, error: 'Nội dung trống.' };
     const msg: LiveChatMessage = {
       id: generateId('msg'),

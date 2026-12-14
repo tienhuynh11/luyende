@@ -1,4 +1,4 @@
-import type { Exam, ShortAnswerQuestion, TrueFalseQuestion } from '@shared/types';
+import type { Exam, ShortAnswerQuestion, TrueFalseQuestion } from '../../types.js';
 import {
   buildGradeExams,
   gcd,
@@ -7,7 +7,7 @@ import {
   type ExamBlueprint,
   type GradeGeneratorConfig,
   type Rng,
-} from './helpers';
+} from './helpers.js';
 
 const TOPICS = {
   TAP_HOP: 'Tập hợp & Số tự nhiên',

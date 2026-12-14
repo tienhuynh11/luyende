@@ -1,10 +1,10 @@
-import type { Exam, ShortAnswerQuestion, TrueFalseQuestion } from '@shared/types';
+import type { Exam, ShortAnswerQuestion, TrueFalseQuestion } from '../../types.js';
 import {
   buildGradeExams,
   makeMcq,
   type ExamBlueprint,
   type GradeGeneratorConfig,
-} from './helpers';
+} from './helpers.js';
 
 const TOPICS = {
   DA_THUC: 'Đơn thức & Đa thức nhiều biến',

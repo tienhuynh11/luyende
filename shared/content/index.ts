@@ -1,11 +1,11 @@
-import type { Exam, GradeLevel, SubjectId } from '@shared/types';
-import { SUBJECTS, getSubjectMeta } from './subjects';
-import { GRADE_6_CONFIG, GRADE_6_EXAMS } from './toan/grade6';
-import { GRADE_7_CONFIG, GRADE_7_EXAMS } from './toan/grade7';
-import { GRADE_8_CONFIG, GRADE_8_EXAMS } from './toan/grade8';
-import { GRADE_9_CONFIG, GRADE_9_EXAMS } from './toan/grade9';
-import { TIENG_ANH_8_EXAMS } from './tieng-anh/grade8';
-import { buildGradeExams, type GradeGeneratorConfig } from './toan/helpers';
+import type { Exam, GradeLevel, SubjectId } from '../types.js';
+import { SUBJECTS, getSubjectMeta } from './subjects.js';
+import { GRADE_6_CONFIG, GRADE_6_EXAMS } from './toan/grade6.js';
+import { GRADE_7_CONFIG, GRADE_7_EXAMS } from './toan/grade7.js';
+import { GRADE_8_CONFIG, GRADE_8_EXAMS } from './toan/grade8.js';
+import { GRADE_9_CONFIG, GRADE_9_EXAMS } from './toan/grade9.js';
+import { TIENG_ANH_8_EXAMS } from './tieng-anh/grade8.js';
+import { buildGradeExams, type GradeGeneratorConfig } from './toan/helpers.js';
 
 export { SUBJECTS, getSubjectMeta };
 

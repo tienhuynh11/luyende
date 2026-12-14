@@ -19,7 +19,7 @@ import {
 } from '@shared/types';
 import { MathText } from '../components/MathText';
 import { QuestionImage, compressQuestionImage, isSafeQuestionImage } from '../components/QuestionImage';
-import { SUBJECTS } from '../content';
+import { SUBJECTS } from '@shared/content/index.js';
 import { apiDeleteOrHideExam, apiSaveExam } from '../lib/api';
 import { useAuth } from '../lib/authContext';
 import { useExams } from '../lib/examStore';

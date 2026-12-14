@@ -1,4 +1,4 @@
-import type { Exam, McqQuestion, ShortAnswerQuestion } from '@shared/types';
+import type { Exam, McqQuestion, ShortAnswerQuestion } from '../../types.js';
 
 const TOPICS = {
   TU_VUNG: 'Từ vựng',

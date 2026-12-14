@@ -1,11 +1,11 @@
-import type { Exam, ShortAnswerQuestion, TrueFalseQuestion } from '@shared/types';
+import type { Exam, ShortAnswerQuestion, TrueFalseQuestion } from '../../types.js';
 import {
   buildGradeExams,
   fracLatex,
   makeMcq,
   type ExamBlueprint,
   type GradeGeneratorConfig,
-} from './helpers';
+} from './helpers.js';
 
 const TOPICS = {
   HE_PHUONG_TRINH: 'Phương trình & Hệ phương trình bậc nhất hai ẩn',

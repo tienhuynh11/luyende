@@ -10,7 +10,7 @@ import {
   type SubjectId,
   type TextbookSeries,
 } from '@shared/types';
-import { SUBJECTS } from '../content';
+import { SUBJECTS } from '@shared/content/index.js';
 import { apiDeleteOrHideExam, fetchStudentDashboard } from '../lib/api';
 import { useAuth } from '../lib/authContext';
 import { useExams } from '../lib/examStore';

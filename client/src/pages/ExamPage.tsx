@@ -15,7 +15,7 @@ import {
   type UserAnswer,
 } from '@shared/types';
 import { QuestionCard } from '../components/QuestionCard';
-import { generateCustomMathExam } from '../content';
+import { generateCustomMathExam } from '@shared/content/index.js';
 import { apiSaveSubmission, fetchStudentDashboard } from '../lib/api';
 import { useAuth } from '../lib/authContext';
 import { useExams } from '../lib/examStore';

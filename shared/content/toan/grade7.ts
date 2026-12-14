@@ -1,4 +1,4 @@
-import type { Exam, ShortAnswerQuestion, TrueFalseQuestion } from '@shared/types';
+import type { Exam, ShortAnswerQuestion, TrueFalseQuestion } from '../../types.js';
 import {
   buildGradeExams,
   fracLatex,
@@ -6,7 +6,7 @@ import {
   makeMcq,
   type ExamBlueprint,
   type GradeGeneratorConfig,
-} from './helpers';
+} from './helpers.js';
 
 const TOPICS = {
   SO_HUU_TI: 'Số hữu tỉ & Phép tính',

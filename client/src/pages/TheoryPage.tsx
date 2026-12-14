@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } fr
 import { useNavigate } from 'react-router-dom';
 import type { GradeLevel, StudentSummary, SubjectId, TheoryNote } from '@shared/types';
 import { MathText } from '../components/MathText';
-import { SUBJECTS } from '../content';
+import { SUBJECTS } from '@shared/content/index.js';
 import { apiDeleteTheoryNote, apiSaveTheoryNote, fetchTeacherDashboard, fetchTheoryNotes } from '../lib/api';
 import { useAuth } from '../lib/authContext';
 

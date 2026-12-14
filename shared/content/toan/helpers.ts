@@ -8,7 +8,7 @@ import type {
   ShortAnswerQuestion,
   TextbookSeries,
   TrueFalseQuestion,
-} from '@shared/types';
+} from '../../types.js';
 
 export interface Rng {
   next: () => number;

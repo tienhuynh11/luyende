@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Exam, GradeLevel, SubjectId } from '@shared/types';
-import { getAllExams as getBuiltInExams } from '../content';
+import { getAllExams as getBuiltInExams } from '@shared/content/index.js';
 import { fetchStoredExams, type StoredExamDto } from './api';
 import { useAuth } from './authContext';
 

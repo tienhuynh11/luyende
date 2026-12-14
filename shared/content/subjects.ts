@@ -1,4 +1,4 @@
-import type { SubjectMeta } from '@shared/types';
+import type { SubjectMeta } from '../types.js';
 
 export const SUBJECTS: SubjectMeta[] = [
   {

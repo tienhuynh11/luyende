@@ -17,6 +17,7 @@ import type {
   UserRole,
 } from '../../shared/types.js';
 import { generateId, generateTeacherCode, hashToken, SESSION_TTL_DAYS } from './auth.js';
+import { UserError } from './errors.js';
 
 const { Pool } = pg;
 
@@ -27,7 +28,7 @@ export function isDbEnabled(): boolean {
 }
 
 function requirePool(): pg.Pool {
-  if (!pool) throw new Error('Chưa kết nối cơ sở dữ liệu Postgres (DATABASE_URL).');
+  if (!pool) throw new UserError('Chưa kết nối cơ sở dữ liệu Postgres (DATABASE_URL).', 503);
   return pool;
 }
 
@@ -321,7 +322,7 @@ export async function createAssignment(input: {
       `SELECT full_name FROM luyende.accounts WHERE id = $1 AND role = 'student' AND teacher_id = $2`,
       [input.studentId, input.teacherId],
     );
-    if (st.rows.length === 0) throw new Error('Không tìm thấy học sinh thuộc quản lý của bạn.');
+    if (st.rows.length === 0) throw new UserError('Không tìm thấy học sinh thuộc quản lý của bạn.', 404);
     studentName = st.rows[0].full_name;
   }
 
@@ -393,7 +394,7 @@ export async function saveSubmission(input: {
   if (input.studentRole === 'student') {
     // Kiểm tra chống bypass: học sinh chỉ được nộp đề đã được gia sư của mình giao
     if (!input.studentTeacherId) {
-      throw new Error('Tài khoản học sinh chưa được gắn với gia sư.');
+      throw new UserError('Tài khoản học sinh chưa được gắn với gia sư.', 403);
     }
     const asgCheck = validAssignmentId
       ? await db.query(
@@ -409,7 +410,7 @@ export async function saveSubmission(input: {
         );
 
     if (asgCheck.rows.length === 0) {
-      throw new Error('Đề kiểm tra này chưa được gia sư giao cho bạn.');
+      throw new UserError('Đề kiểm tra này chưa được gia sư giao cho bạn.', 403);
     }
     validAssignmentId = asgCheck.rows[0].id;
     if (asgCheck.rows[0].result_mode === 'after-review') {
@@ -863,6 +864,24 @@ export async function listStoredExamsForTeacher(teacherId: string | null): Promi
   }));
 }
 
+/** Bản đề giáo viên đã lưu (đề tự tạo hoặc bản sửa của đề mặc định); null nếu không có hoặc đã ẩn. */
+export async function getStoredExamForTeacher(teacherId: string, examId: string): Promise<{ exam: Exam | null; hidden: boolean }> {
+  const rows = (await listStoredExamsForTeacher(teacherId)).filter((r) => r.exam.id === examId);
+  if (rows.length === 0) return { exam: null, hidden: false };
+  return rows[0].isDeleted ? { exam: null, hidden: true } : { exam: rows[0].exam, hidden: false };
+}
+
+/** Mã các đề mà học sinh được phép thấy (đã được gia sư của mình giao, đúng người hoặc đúng khối lớp). */
+export async function listAssignedExamIdsForStudent(student: AccountPublic): Promise<Set<string>> {
+  if (!pool || !student.teacherId) return new Set();
+  const res = await pool.query<{ exam_id: string }>(
+    `SELECT DISTINCT asg.exam_id FROM luyende.assignments asg
+     WHERE asg.teacher_id = $2 AND (asg.student_id = $1 OR (asg.student_id IS NULL AND asg.grade = COALESCE((SELECT acc.grade FROM luyende.accounts acc WHERE acc.id = $1), asg.grade)))`,
+    [student.id, student.teacherId],
+  );
+  return new Set(res.rows.map((r) => r.exam_id));
+}
+
 export async function upsertStoredExam(teacherId: string, exam: Exam): Promise<StoredExamRow> {
   const db = requirePool();
   const id = exam.id?.trim() || generateId('exam');
@@ -872,7 +891,7 @@ export async function upsertStoredExam(teacherId: string, exam: Exam): Promise<S
     [id],
   );
   if (existing.rows.length > 0 && existing.rows[0].teacher_id !== teacherId) {
-    throw new Error('Bạn không có quyền chỉnh sửa đề của giáo viên khác.');
+    throw new UserError('Bạn không có quyền chỉnh sửa đề của giáo viên khác.', 403);
   }
   const topics =
     exam.topics && exam.topics.length > 0
@@ -952,7 +971,7 @@ export async function deleteOrHideStoredExam(
       [examId],
     );
     if (existing.rows.length > 0 && existing.rows[0].teacher_id !== teacherId) {
-      throw new Error('Bạn không có quyền ẩn đề của giáo viên khác.');
+      throw new UserError('Bạn không có quyền ẩn đề của giáo viên khác.', 403);
     }
     await db.query(
       `INSERT INTO luyende.custom_exams (
@@ -1054,14 +1073,14 @@ export async function upsertTheoryNote(
     [id],
   );
   if (existing.rows.length > 0 && existing.rows[0].teacher_id !== teacherId) {
-    throw new Error('Bạn không có quyền sửa bài lý thuyết của giáo viên khác.');
+    throw new UserError('Bạn không có quyền sửa bài lý thuyết của giáo viên khác.', 403);
   }
   if (input.studentId) {
     const st = await db.query(`SELECT id FROM luyende.accounts WHERE id = $1 AND role = 'student' AND teacher_id = $2`, [
       input.studentId,
       teacherId,
     ]);
-    if (st.rows.length === 0) throw new Error('Học sinh này không thuộc quản lý của bạn.');
+    if (st.rows.length === 0) throw new UserError('Học sinh này không thuộc quản lý của bạn.', 404);
   }
   const res = await db.query(
     `INSERT INTO luyende.theory_notes (
