@@ -347,7 +347,7 @@ export async function createAssignment(input: {
     id: r.id,
     teacherId: r.teacher_id,
     studentId: r.student_id ?? null,
-    studentName: studentName ?? 'Tất cả học sinh',
+    studentName: studentName ?? `Tất cả học sinh lớp ${r.grade}`,
     examId: r.exam_id,
     examTitle: r.exam_title,
     grade: Number(r.grade) as GradeLevel,
@@ -398,12 +398,12 @@ export async function saveSubmission(input: {
     const asgCheck = validAssignmentId
       ? await db.query(
           `SELECT id, result_mode FROM luyende.assignments
-           WHERE id = $1 AND teacher_id = $2 AND (student_id IS NULL OR student_id = $3) AND exam_id = $4`,
+           WHERE id = $1 AND teacher_id = $2 AND (student_id = $3 OR (student_id IS NULL AND grade = COALESCE((SELECT acc.grade FROM luyende.accounts acc WHERE acc.id = $3), grade))) AND exam_id = $4`,
           [validAssignmentId, input.studentTeacherId, input.studentId, input.examId],
         )
       : await db.query(
           `SELECT id, result_mode FROM luyende.assignments
-           WHERE teacher_id = $1 AND (student_id IS NULL OR student_id = $2) AND exam_id = $3
+           WHERE teacher_id = $1 AND (student_id = $2 OR (student_id IS NULL AND grade = COALESCE((SELECT acc.grade FROM luyende.accounts acc WHERE acc.id = $2), grade))) AND exam_id = $3
            ORDER BY created_at DESC LIMIT 1`,
           [input.studentTeacherId, input.studentId, input.examId],
         );
@@ -448,6 +448,7 @@ export async function saveSubmission(input: {
 }
 
 // --- DASHBOARDS ---
+// Đề giao "Tất cả học sinh" (student_id NULL) chỉ hiện với học sinh cùng khối lớp với đề.
 
 export async function getStudentDashboard(student: AccountPublic): Promise<{
   assignments: AssignmentInfo[];
@@ -467,7 +468,7 @@ export async function getStudentDashboard(student: AccountPublic): Promise<{
                  WHERE s.student_id = $1 AND s.published_at IS NULL AND (s.assignment_id = asg.id OR s.exam_id = asg.exam_id)) AS my_pending_review
          FROM luyende.assignments asg
          JOIN luyende.accounts t ON t.id = asg.teacher_id
-         WHERE asg.teacher_id = $2 AND (asg.student_id IS NULL OR asg.student_id = $1)
+         WHERE asg.teacher_id = $2 AND (asg.student_id = $1 OR (asg.student_id IS NULL AND asg.grade = COALESCE((SELECT acc.grade FROM luyende.accounts acc WHERE acc.id = $1), asg.grade)))
          ORDER BY asg.created_at DESC`,
         [student.id, student.teacherId],
       )
@@ -563,7 +564,7 @@ export async function getTeacherDashboard(teacherId: string): Promise<{
     id: r.id,
     teacherId: r.teacher_id,
     studentId: r.student_id ?? null,
-    studentName: r.student_name ?? 'Tất cả học sinh',
+    studentName: r.student_name ?? `Tất cả học sinh lớp ${r.grade}`,
     examId: r.exam_id,
     examTitle: r.exam_title,
     grade: Number(r.grade) as GradeLevel,
@@ -760,7 +761,7 @@ export async function getNotificationsForUser(user: AccountPublic): Promise<Noti
       ? await db.query(
           `SELECT asg.id, asg.exam_id, asg.exam_title, asg.due_at, asg.created_at, asg.note
            FROM luyende.assignments asg
-           WHERE asg.teacher_id = $2 AND (asg.student_id IS NULL OR asg.student_id = $1)
+           WHERE asg.teacher_id = $2 AND (asg.student_id = $1 OR (asg.student_id IS NULL AND asg.grade = COALESCE((SELECT acc.grade FROM luyende.accounts acc WHERE acc.id = $1), asg.grade)))
              AND NOT EXISTS (
                SELECT 1 FROM luyende.submissions s
                WHERE s.student_id = $1 AND (s.assignment_id = asg.id OR s.exam_id = asg.exam_id)
@@ -1011,7 +1012,7 @@ export async function listTheoryNotesForUser(user: AccountPublic): Promise<Theor
                     n.subject_id, n.grade, n.title, n.summary, n.content, n.image_data_url, n.updated_at
              FROM luyende.theory_notes n
              JOIN luyende.accounts t ON t.id = n.teacher_id
-             WHERE n.teacher_id = $2 AND (n.student_id IS NULL OR n.student_id = $1)
+             WHERE n.teacher_id = $2 AND (n.student_id = $1 OR (n.student_id IS NULL AND n.grade = COALESCE((SELECT acc.grade FROM luyende.accounts acc WHERE acc.id = $1), n.grade)))
              ORDER BY n.updated_at DESC`,
             [user.id, user.teacherId],
           )
@@ -1022,7 +1023,7 @@ export async function listTheoryNotesForUser(user: AccountPublic): Promise<Theor
     teacherId: r.teacher_id,
     teacherName: r.teacher_name,
     studentId: r.student_id ?? null,
-    studentName: r.student_name ?? 'Tất cả học sinh',
+    studentName: r.student_name ?? `Tất cả học sinh lớp ${r.grade}`,
     subjectId: (r.subject_id || 'toan') as SubjectId,
     grade: Number(r.grade) as GradeLevel,
     title: r.title,

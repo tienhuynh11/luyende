@@ -340,7 +340,7 @@ export function TheoryPage() {
                 <div className="field">
                   <label>Chia sẻ cho</label>
                   <select value={studentId} onChange={(e) => setStudentId(e.target.value)}>
-                    <option value="all">Tất cả học sinh</option>
+                    <option value="all">Tất cả học sinh cùng lớp</option>
                     {students.map((st) => (
                       <option key={st.id} value={st.id}>{st.fullName}</option>
                     ))}

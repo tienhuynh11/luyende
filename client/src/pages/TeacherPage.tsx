@@ -462,7 +462,7 @@ export function TeacherPage() {
                       if (found?.grade) setAssignGrade(found.grade);
                     }}
                   >
-                    <option value="all">Tất cả học sinh</option>
+                    <option value="all">Tất cả học sinh cùng lớp với đề</option>
                     {students.map((st) => (
                       <option key={st.id} value={st.id}>
                         {st.fullName} {st.grade ? `(Lớp ${st.grade})` : ''}
