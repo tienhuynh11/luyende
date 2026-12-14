@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Exam, GradeLevel, SubjectId } from '@shared/types';
-import { getAllExams as getBuiltInExams } from '@shared/content/index.js';
-import { fetchStoredExams, type StoredExamDto } from './api';
+import { fetchBuiltInExams, fetchStoredExams, type StoredExamDto } from './api';
 import { useAuth } from './authContext';
 
 interface ExamStoreValue {
@@ -27,27 +26,44 @@ const ExamStoreContext = createContext<ExamStoreValue>({
 });
 
 export function ExamProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  const builtIn = useMemo(() => getBuiltInExams(), []);
+  const { user, config, loading: authLoading } = useAuth();
+  // Kho đề kèm đáp án KHÔNG nằm trong code web: chỉ gia sư (hoặc bản chạy thử không có DB) mới tải từ server.
+  // Học sinh làm bài bằng bản đề không đáp án tải riêng qua /api/exams/paper/:id.
+  const canLoadBank = !authLoading && (user?.role === 'teacher' || !config.dbEnabled);
+  const userId = user?.id ?? null;
+  const hasUser = Boolean(user);
+  const [builtIn, setBuiltIn] = useState<Exam[]>([]);
   const builtInIds = useMemo(() => new Set(builtIn.map((e) => e.id)), [builtIn]);
 
   const [storedRows, setStoredRows] = useState<StoredExamDto[]>([]);
   const [loading, setLoading] = useState(true);
 
   const reloadExams = useCallback(async () => {
+    if (!canLoadBank) {
+      setBuiltIn([]);
+      setStoredRows([]);
+      setLoading(authLoading);
+      return;
+    }
+    setLoading(true);
     try {
-      const { exams } = await fetchStoredExams();
-      setStoredRows(exams);
+      const [bank, stored] = await Promise.all([
+        fetchBuiltInExams(),
+        hasUser ? fetchStoredExams().catch(() => ({ exams: [] as StoredExamDto[] })) : Promise.resolve({ exams: [] as StoredExamDto[] }),
+      ]);
+      setBuiltIn(bank.exams);
+      setStoredRows(stored.exams);
     } catch {
+      setBuiltIn([]);
       setStoredRows([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canLoadBank, authLoading, hasUser, userId]);
 
   useEffect(() => {
     void reloadExams();
-  }, [reloadExams, user?.id]);
+  }, [reloadExams]);
 
   const { allExams, overriddenIds, customIds } = useMemo(() => {
     const storedMap = new Map<string, StoredExamDto>();

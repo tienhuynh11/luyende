@@ -1,5 +1,5 @@
 import { Download, Eye, Plus, Save, Trash2, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { gradeExam } from '@shared/scoring';
 import {
@@ -109,6 +109,16 @@ export function TeacherPage() {
       setAssignExamId(gradeExams[0].id);
     }
   }, [gradeExams, assignExamId]);
+
+  // Kho đề tải từ server sau khi trang mở: áp dụng đề được chọn sẵn (?assign=) khi đã có dữ liệu
+  const preselectApplied = useRef(false);
+  useEffect(() => {
+    if (preselectApplied.current || !preselectExam) return;
+    preselectApplied.current = true;
+    setActiveTab('assignments');
+    setAssignGrade(preselectExam.grade);
+    setAssignExamId(preselectExam.id);
+  }, [preselectExam]);
 
   const filteredSubmissions = useMemo(() => {
     return submissions.filter((s) => {

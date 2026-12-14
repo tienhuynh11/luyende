@@ -217,7 +217,7 @@ function drawItemOnCtx(ctx: CanvasRenderingContext2D, w: number, h: number, item
 export function LiveClassPage() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { allExams, getExam } = useExams();
+  const { allExams } = useExams();
 
   const [room, setRoom] = useState<LiveRoomState>(emptyState);
   const [connected, setConnected] = useState(false);
@@ -683,8 +683,9 @@ export function LiveClassPage() {
     }
   };
 
-  const spotlightExam = room.examId ? getExam(room.examId) : undefined;
-  const spotlightQuestion = spotlightExam?.questions[room.questionIndex];
+  // Câu đang chiếu do server gửi: học sinh chỉ nhận đáp án/lời giải khi gia sư bấm Hiện giải
+  const spotlight = room.spotlight ?? null;
+  const spotlightQuestion = spotlight?.question;
   const gradeExams = useMemo(() => allExams.filter((e) => e.grade === pickGrade), [allExams, pickGrade]);
 
   if (authLoading) {
@@ -835,11 +836,11 @@ export function LiveClassPage() {
       )}
 
       {/* CÂU HỎI ĐANG CHIẾU (NẾU CÓ) */}
-      {spotlightExam && spotlightQuestion && (
+      {spotlight && spotlightQuestion && (
         <section className="panel spotlight-box">
           <div className="spotlight-head">
             <div>
-              <strong>{spotlightExam.title}</strong> - Câu {room.questionIndex + 1}/{spotlightExam.questions.length}
+              <strong>{spotlight.title}</strong> - Câu {room.questionIndex + 1}/{spotlight.total}
             </div>
             {isTeacher && (
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -850,7 +851,7 @@ export function LiveClassPage() {
                   onClick={() =>
                     void apiSendLiveAction({
                       type: 'set-spotlight',
-                      examId: spotlightExam.id,
+                      examId: spotlight.examId,
                       questionIndex: room.questionIndex - 1,
                       showSolution: false,
                     })
@@ -861,11 +862,11 @@ export function LiveClassPage() {
                 <button
                   type="button"
                   className="btn-secondary btn-sm"
-                  disabled={room.questionIndex >= spotlightExam.questions.length - 1}
+                  disabled={room.questionIndex >= spotlight.total - 1}
                   onClick={() =>
                     void apiSendLiveAction({
                       type: 'set-spotlight',
-                      examId: spotlightExam.id,
+                      examId: spotlight.examId,
                       questionIndex: room.questionIndex + 1,
                       showSolution: false,
                     })
@@ -879,7 +880,7 @@ export function LiveClassPage() {
                   onClick={() =>
                     void apiSendLiveAction({
                       type: 'set-spotlight',
-                      examId: spotlightExam.id,
+                      examId: spotlight.examId,
                       questionIndex: room.questionIndex,
                       showSolution: !room.showSolution,
                     })
@@ -919,7 +920,7 @@ export function LiveClassPage() {
             </div>
           )}
 
-          {room.showSolution && (
+          {room.showSolution && spotlightQuestion.explanation && (
             <div className="solution-box">
               <div className="solution-title">Lời giải chi tiết</div>
               <div className="solution-body">

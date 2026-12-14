@@ -11,14 +11,15 @@ import { gradeExam } from '@shared/scoring';
 import {
   CATEGORY_LABELS,
   TEXTBOOK_LABELS,
+  type Exam,
   type GradeLevel,
+  type QuestionResult,
   type UserAnswer,
 } from '@shared/types';
 import { QuestionCard } from '../components/QuestionCard';
-import { generateCustomMathExam } from '@shared/content/index.js';
-import { apiSaveSubmission, fetchStudentDashboard } from '../lib/api';
+import { getSubjectMeta } from '@shared/content/subjects.js';
+import { apiSaveSubmission, fetchExamPaper, fetchRandomExam, type SubmitResponse } from '../lib/api';
 import { useAuth } from '../lib/authContext';
-import { useExams } from '../lib/examStore';
 
 function formatTime(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -35,58 +36,96 @@ function getRatingLabel(score: number): { text: string; cls: string } {
   return { text: 'Chưa đạt', cls: 'bad' };
 }
 
+function isAnswerFilled(ans: UserAnswer | undefined): boolean {
+  if (!ans) return false;
+  if (ans.type === 'mcq') return ans.selectedIndex >= 0;
+  if (ans.type === 'multi-select') return ans.selectedIndices.length > 0;
+  if (ans.type === 'true-false') return Object.values(ans.values).some((v) => v !== null);
+  return ans.text.trim().length > 0;
+}
+
+type GradedView = {
+  score: number;
+  correctCount: number;
+  answeredCount: number;
+  totalQuestions: number;
+  results: QuestionResult[];
+};
+
 export function ExamPage() {
   const navigate = useNavigate();
   const params = useParams<{ examId?: string; grade?: string; seed?: string }>();
   const [searchParams] = useSearchParams();
-  const { user, refreshNotifications } = useAuth();
-  const { getExam } = useExams();
+  const { user, loading: authLoading, refreshNotifications } = useAuth();
 
   const modeParam = searchParams.get('mode') === 'practice' ? 'practice' : 'exam';
   const assignmentId = searchParams.get('assignment');
 
-  const exam = useMemo(() => {
-    if (params.examId) return getExam(params.examId);
-    const g = Number(params.grade) as GradeLevel;
-    const seed = Number(params.seed) || 12345;
-    if (g === 6 || g === 7 || g === 8 || g === 9) {
-      return generateCustomMathExam(g, seed);
-    }
-    return undefined;
-  }, [params.examId, params.grade, params.seed, getExam]);
+  // Đề tải từ server: học sinh nhận bản KHÔNG kèm đáp án (isPaper), gia sư nhận bản đầy đủ
+  const [paper, setPaper] = useState<Exam | null>(null);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'denied' | 'missing' | 'error'>('loading');
+  const [loadError, setLoadError] = useState('');
+  // Đề đầy đủ + kết quả server chấm, chỉ có sau khi nộp bài và kết quả được công bố
+  const [solvedExam, setSolvedExam] = useState<Exam | null>(null);
+  const [serverResult, setServerResult] = useState<SubmitResponse['result'] | null>(null);
 
   const [mode, setMode] = useState<'exam' | 'practice'>(assignmentId ? 'exam' : modeParam);
   const [answers, setAnswers] = useState<Record<string, UserAnswer>>({});
   const [flagged, setFlagged] = useState<string[]>([]);
   const [checkedPracticeIds, setCheckedPracticeIds] = useState<Record<string, boolean>>({});
   const [startedAt, setStartedAt] = useState<number>(() => Date.now());
-  const [remainingSeconds, setRemainingSeconds] = useState<number>(exam ? exam.durationMinutes * 60 : 900);
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(900);
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [resultPublished, setResultPublished] = useState(true);
   const [syncSaved, setSyncSaved] = useState<'idle' | 'saved' | 'error'>('idle');
   const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong'>('all');
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [accessState, setAccessState] = useState<'checking' | 'allowed' | 'denied'>('checking');
 
-  // Chống bypass URL trực tiếp: học sinh chỉ được mở đề gia sư đã giao cho mình
   useEffect(() => {
-    if (!exam) return;
-    if (!user || user.role !== 'student') {
-      setAccessState('allowed');
-      return;
-    }
-    setAccessState('checking');
-    fetchStudentDashboard()
-      .then((d) => {
-        const ok = d.assignments.some((a) => a.examId === exam.id);
-        setAccessState(ok ? 'allowed' : 'denied');
+    if (authLoading) return;
+    let cancelled = false;
+    setLoadState('loading');
+    setPaper(null);
+    const g = Number(params.grade) as GradeLevel;
+    const seed = Number(params.seed) || 12345;
+    const req = params.examId
+      ? fetchExamPaper(params.examId)
+      : g === 6 || g === 7 || g === 8 || g === 9
+        ? fetchRandomExam(g, Math.abs(Math.floor(seed)) % 1000000000)
+        : Promise.reject(new Error('missing'));
+    req
+      .then(({ exam: loaded }) => {
+        if (cancelled) return;
+        setPaper(loaded);
+        setRemainingSeconds(loaded.durationMinutes * 60);
+        setStartedAt(Date.now());
+        // Bản đề không đáp án không hỗ trợ "luyện từng câu" (xem lời giải trước khi nộp)
+        if (loaded.isPaper) setMode('exam');
+        setLoadState('ready');
       })
-      .catch(() => setAccessState('denied'));
-  }, [exam, user]);
+      .catch((err: Error) => {
+        if (cancelled) return;
+        const msg = err.message || '';
+        if (msg === 'missing' || /Không tìm thấy|không hợp lệ/i.test(msg)) setLoadState('missing');
+        else if (/chưa được gia sư giao|đăng nhập|Chỉ gia sư/i.test(msg)) setLoadState('denied');
+        else {
+          setLoadError(msg);
+          setLoadState('error');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, params.examId, params.grade, params.seed, user?.id]);
+
+  const exam: Exam | null = solvedExam ?? paper;
+  const isPaper = Boolean(paper?.isPaper);
 
   useEffect(() => {
-    if (!exam || submitted || mode !== 'exam') return;
+    if (!paper || submitted || mode !== 'exam') return;
     const timer = window.setInterval(() => {
       setRemainingSeconds((prev) => {
         if (prev <= 1) {
@@ -97,25 +136,72 @@ export function ExamPage() {
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [exam, submitted, mode]);
+  }, [paper, submitted, mode]);
 
   useEffect(() => {
-    if (exam && !submitted && mode === 'exam' && remainingSeconds === 0) {
+    if (paper && !submitted && !submitting && mode === 'exam' && remainingSeconds === 0) {
       handleSubmit();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remainingSeconds]);
 
-  const graded = useMemo(() => (exam ? gradeExam(exam, answers) : null), [exam, answers]);
+  const graded = useMemo<GradedView | null>(() => {
+    if (!exam) return null;
+    const answeredCount = exam.questions.filter((q) => isAnswerFilled(answers[q.id])).length;
+    if (serverResult) return { ...serverResult, answeredCount };
+    // Gia sư / bản chạy thử có đề đầy đủ: chấm ngay trên máy để luyện tập
+    if (!exam.isPaper) return gradeExam(exam, answers);
+    return { score: 0, correctCount: 0, answeredCount, totalQuestions: exam.questions.length, results: [] };
+  }, [exam, answers, serverResult]);
 
   const resultMap = useMemo(() => {
-    const map = new Map<string, NonNullable<typeof graded>['results'][number]>();
+    const map = new Map<string, QuestionResult>();
     if (!graded) return map;
     for (const r of graded.results) map.set(r.questionId, r);
     return map;
   }, [graded]);
 
-  if (!exam || !graded) {
+  if (authLoading || loadState === 'loading') {
+    return (
+      <div className="container">
+        <div className="panel empty-inline">Đang tải đề kiểm tra...</div>
+      </div>
+    );
+  }
+
+  if (loadState === 'denied') {
+    return (
+      <div className="container narrow-container" style={{ marginTop: 24 }}>
+        <div className="panel" style={{ textAlign: 'center' }}>
+          <h2 style={{ marginBottom: 8 }}>Chưa được phép làm đề này</h2>
+          <p className="muted-text" style={{ marginBottom: 14 }}>
+            {user ? 'Đề kiểm tra này chưa được gia sư giao cho bạn.' : 'Vui lòng đăng nhập để làm bài.'}
+          </p>
+          <button type="button" className="btn-primary btn-sm" onClick={() => navigate(user ? '/' : '/dang-nhap')}>
+            {user ? 'Về bài tập được giao' : 'Đăng nhập'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadState === 'error') {
+    return (
+      <div className="container narrow-container" style={{ marginTop: 24 }}>
+        <div className="panel" style={{ textAlign: 'center' }}>
+          <h2 style={{ marginBottom: 8 }}>Không tải được đề</h2>
+          <p className="muted-text" style={{ marginBottom: 14 }}>
+            {loadError || 'Kết nối mạng không ổn định.'} Vui lòng kiểm tra mạng rồi thử lại.
+          </p>
+          <button type="button" className="btn-primary btn-sm" onClick={() => window.location.reload()}>
+            Tải lại
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!exam || !graded || !paper) {
     return (
       <div className="container">
         <div className="panel empty-inline">
@@ -128,32 +214,8 @@ export function ExamPage() {
     );
   }
 
-  if (user?.role === 'student' && accessState === 'checking') {
-    return (
-      <div className="container">
-        <div className="panel empty-inline">Đang kiểm tra quyền truy cập đề...</div>
-      </div>
-    );
-  }
-
-  if (user?.role === 'student' && accessState === 'denied') {
-    return (
-      <div className="container narrow-container" style={{ marginTop: 24 }}>
-        <div className="panel" style={{ textAlign: 'center' }}>
-          <h2 style={{ marginBottom: 8 }}>Chưa được phép làm đề này</h2>
-          <p className="muted-text" style={{ marginBottom: 14 }}>
-            Đề kiểm tra này chưa được gia sư giao cho bạn.
-          </p>
-          <button type="button" className="btn-primary btn-sm" onClick={() => navigate('/')}>
-            Về bài tập được giao
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   const handleAnswerChange = (qId: string, ans: UserAnswer) => {
-    if (submitted) return;
+    if (submitted || submitting) return;
     setAnswers((prev) => ({ ...prev, [qId]: ans }));
   };
 
@@ -162,49 +224,72 @@ export function ExamPage() {
   };
 
   const handleSubmit = () => {
-    if (submitted) return;
+    if (submitted || submitting) return;
     setShowConfirmModal(false);
-    setSubmitted(true);
+    setSubmitError('');
 
     const elapsed = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
 
-    if (user) {
-      apiSaveSubmission({
-        assignmentId,
-        examId: exam.id,
-        examTitle: exam.title,
-        grade: exam.grade,
-        category: exam.category,
-        mode,
-        score: graded.score,
-        correctCount: graded.correctCount,
-        totalQuestions: exam.questions.length,
-        durationSeconds: elapsed,
-        answers,
-      })
-        .then((res) => {
-          setSyncSaved('saved');
-          setResultPublished(res.published);
-          void refreshNotifications();
-        })
-        .catch(() => setSyncSaved('error'));
+    // Không đăng nhập (bản chạy thử không DB): chấm trên máy, không gửi server
+    if (!user) {
+      setSubmitted(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
 
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setSubmitting(true);
+    apiSaveSubmission({
+      assignmentId,
+      examId: paper.id,
+      examTitle: paper.title,
+      grade: paper.grade,
+      category: paper.category,
+      mode,
+      durationSeconds: elapsed,
+      answers,
+    })
+      .then((res) => {
+        setSyncSaved('saved');
+        setResultPublished(res.published);
+        if (res.published && res.result && res.exam) {
+          setServerResult(res.result);
+          setSolvedExam(res.exam);
+        }
+        setSubmitted(true);
+        void refreshNotifications();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      })
+      .catch((err: Error) => {
+        if (isPaper) {
+          // Học sinh: giữ nguyên bài làm, cho phép nộp lại khi có mạng
+          setSubmitError(err.message || 'Không gửi được bài làm.');
+        } else {
+          setSyncSaved('error');
+          setSubmitted(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      })
+      .finally(() => setSubmitting(false));
   };
 
   const handleRetry = () => {
     setAnswers({});
     setFlagged([]);
     setCheckedPracticeIds({});
+    setSolvedExam(null);
+    setServerResult(null);
+    setSubmitError('');
     setStartedAt(Date.now());
-    setRemainingSeconds(exam.durationMinutes * 60);
+    setRemainingSeconds(paper.durationMinutes * 60);
     setSubmitted(false);
     setResultPublished(true);
     setSyncSaved('idle');
     setReviewFilter('all');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Chỉ hiện điểm/đáp án khi đã có đề đầy đủ (gia sư) hoặc server đã trả kết quả công bố
+  const showResults = submitted && resultPublished && !exam.isPaper;
 
   const scrollToQuestion = (qId: string) => {
     setMobileSheetOpen(false);
@@ -244,7 +329,7 @@ export function ExamPage() {
         const isAns = Boolean(res?.isAnswered);
         const isFlg = flagged.includes(q.id);
         let cls = 'q-nav-btn';
-        if (submitted && resultPublished) {
+        if (showResults) {
           cls += res?.isFullyCorrect ? ' good' : ' bad';
         } else {
           if (isAns) cls += ' answered';
@@ -269,7 +354,7 @@ export function ExamPage() {
         <div className="exam-header-info">
           <div className="exam-badges">
             <span className={`cat-badge cat-${exam.category}`}>{CATEGORY_LABELS[exam.category]}</span>
-            <span className="book-badge">Toán Lớp {exam.grade}</span>
+            <span className="book-badge">{getSubjectMeta(exam.subjectId)?.shortName ?? 'Toán'} Lớp {exam.grade}</span>
             <span className="book-badge hide-xs">{TEXTBOOK_LABELS[exam.textbook]}</span>
             {assignmentId && <span className="tag">Bài giáo viên giao</span>}
           </div>
@@ -277,7 +362,7 @@ export function ExamPage() {
           {exam.sourceNote && <div className="exam-source">{exam.sourceNote}</div>}
         </div>
 
-        {!submitted && !assignmentId && (
+        {!submitted && !assignmentId && !isPaper && (
           <div className="mode-switch">
             <button
               type="button"
@@ -302,7 +387,7 @@ export function ExamPage() {
         <div className={`timer-pill ${remainingSeconds < 300 && mode === 'exam' && !submitted ? 'urgent' : ''}`}>
           <Clock size={15} />
           {submitted
-            ? resultPublished
+            ? showResults
               ? `${graded.score.toFixed(2)} / 10đ`
               : 'Đã nộp bài'
             : mode === 'exam'
@@ -313,8 +398,8 @@ export function ExamPage() {
           <LayoutGrid size={15} /> Phiếu ({answeredCount}/{exam.questions.length})
         </button>
         {!submitted ? (
-          <button type="button" className="btn-primary btn-sm" onClick={() => setShowConfirmModal(true)}>
-            Nộp bài
+          <button type="button" className="btn-primary btn-sm" disabled={submitting} onClick={() => setShowConfirmModal(true)}>
+            {submitting ? 'Đang nộp...' : 'Nộp bài'}
           </button>
         ) : (
           <button type="button" className="btn-primary btn-sm" onClick={handleRetry}>
@@ -323,21 +408,27 @@ export function ExamPage() {
         )}
       </div>
 
-      {submitted && !resultPublished && (
+      {submitted && !showResults && (
         <section className="panel" style={{ marginBottom: 18, borderLeft: '3px solid var(--accent)' }}>
           <h2 style={{ marginBottom: 6 }}>Đã nộp bài thành công</h2>
+          {resultPublished ? (
+            <p className="muted-text" style={{ marginBottom: 14 }}>
+              Bài làm đã được lưu. Xem điểm và lời giải chi tiết ở mục <strong>Lịch sử</strong>.
+            </p>
+          ) : (
           <p className="muted-text" style={{ marginBottom: 14 }}>
             Đề này đang ở chế độ <strong>chờ gia sư xem và xác nhận công bố kết quả</strong>. Khi gia sư chấm chữa và
             xác nhận xong, điểm số cùng lời giải chi tiết sẽ hiển thị ở mục <strong>Lịch sử</strong> và báo ở chuông
             thông báo.
           </p>
+          )}
           <button type="button" className="btn-primary btn-sm" onClick={() => navigate('/')}>
             Quay về bài tập được giao
           </button>
         </section>
       )}
 
-      {submitted && resultPublished && (
+      {showResults && (
         <section className="result-banner">
           <div className="result-score-col">
             <div className="result-score-box">
@@ -379,9 +470,22 @@ export function ExamPage() {
         </section>
       )}
 
+      {submitError && !submitted && (
+        <section className="panel" role="alert" style={{ marginBottom: 18, borderLeft: '3px solid var(--bad)' }}>
+          <h2 style={{ marginBottom: 6 }}>Chưa nộp được bài</h2>
+          <p className="muted-text" style={{ marginBottom: 14 }}>
+            {submitError} Bài làm của bạn vẫn được giữ nguyên trên trang này, <strong>đừng tải lại trang</strong>. Kiểm tra
+            mạng rồi bấm nộp lại.
+          </p>
+          <button type="button" className="btn-primary btn-sm" disabled={submitting} onClick={handleSubmit}>
+            {submitting ? 'Đang nộp...' : 'Nộp lại bài'}
+          </button>
+        </section>
+      )}
+
       <div className="exam-layout">
         <div className="exam-questions-col">
-          {submitted && resultPublished && (
+          {showResults && (
             <div className="review-filter-bar">
               <span>Đáp án & Lời giải chi tiết</span>
               <div className="cat-pills">
@@ -413,7 +517,7 @@ export function ExamPage() {
                 index={i}
                 answer={answers[q.id]}
                 result={resultMap.get(q.id)}
-                showSolution={submitted && resultPublished}
+                showSolution={showResults}
                 isFlagged={flagged.includes(q.id)}
                 isPracticeMode={mode === 'practice'}
                 isCheckedInPractice={Boolean(checkedPracticeIds[q.id])}
@@ -429,8 +533,8 @@ export function ExamPage() {
               <p>
                 Đã trả lời <strong>{answeredCount}/{exam.questions.length}</strong> câu.
               </p>
-              <button type="button" className="btn-primary" onClick={() => setShowConfirmModal(true)}>
-                Nộp bài & Xem lời giải
+              <button type="button" className="btn-primary" disabled={submitting} onClick={() => setShowConfirmModal(true)}>
+                {submitting ? 'Đang nộp bài...' : isPaper ? 'Nộp bài' : 'Nộp bài & Xem lời giải'}
               </button>
             </div>
           )}
@@ -448,8 +552,8 @@ export function ExamPage() {
               </div>
             ) : (
               <div className="sidebar-score">
-                <small>{resultPublished ? 'Điểm số' : 'Trạng thái'}</small>
-                <strong>{resultPublished ? `${graded.score.toFixed(2)} / 10` : 'Chờ gia sư chấm'}</strong>
+                <small>{showResults ? 'Điểm số' : 'Trạng thái'}</small>
+                <strong>{showResults ? `${graded.score.toFixed(2)} / 10` : resultPublished ? 'Đã nộp bài' : 'Chờ gia sư chấm'}</strong>
               </div>
             )}
 
@@ -485,8 +589,8 @@ export function ExamPage() {
             </div>
 
             {!submitted ? (
-              <button type="button" className="btn-primary full-width" onClick={() => setShowConfirmModal(true)}>
-                Nộp bài
+              <button type="button" className="btn-primary full-width" disabled={submitting} onClick={() => setShowConfirmModal(true)}>
+                {submitting ? 'Đang nộp...' : 'Nộp bài'}
               </button>
             ) : (
               <button type="button" className="btn-primary full-width" onClick={handleRetry}>
@@ -525,7 +629,7 @@ export function ExamPage() {
               <button type="button" className="btn-secondary" onClick={() => setShowConfirmModal(false)}>
                 Kiểm tra lại
               </button>
-              <button type="button" className="btn-primary" onClick={handleSubmit}>
+              <button type="button" className="btn-primary" disabled={submitting} onClick={handleSubmit}>
                 Nộp bài
               </button>
             </div>

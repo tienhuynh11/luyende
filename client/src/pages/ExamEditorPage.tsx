@@ -19,7 +19,7 @@ import {
 } from '@shared/types';
 import { MathText } from '../components/MathText';
 import { QuestionImage, compressQuestionImage, isSafeQuestionImage } from '../components/QuestionImage';
-import { SUBJECTS } from '@shared/content/index.js';
+import { SUBJECTS } from '@shared/content/subjects.js';
 import { apiDeleteOrHideExam, apiSaveExam } from '../lib/api';
 import { useAuth } from '../lib/authContext';
 import { useExams } from '../lib/examStore';
@@ -121,7 +121,7 @@ export function ExamEditorPage() {
   const navigate = useNavigate();
   const { examId } = useParams<{ examId?: string }>();
   const { user, loading: authLoading } = useAuth();
-  const { getExam, isBuiltIn, isOverridden, reloadExams } = useExams();
+  const { getExam, isBuiltIn, isOverridden, reloadExams, loading: examsLoading } = useExams();
 
   const [draft, setDraft] = useState<Exam>(() => {
     if (examId) {
@@ -145,6 +145,11 @@ export function ExamEditorPage() {
 
   if (authLoading) {
     return <div className="container"><div className="panel">Đang tải...</div></div>;
+  }
+
+  // Kho đề tải từ server: chờ có dữ liệu rồi mới mở trình sửa, tránh lưu nhầm thành đề trống mới
+  if (user?.role === 'teacher' && examId && examsLoading && draft.id !== examId) {
+    return <div className="container"><div className="panel">Đang tải đề...</div></div>;
   }
 
   if (!user || user.role !== 'teacher') {

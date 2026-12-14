@@ -3,6 +3,7 @@ import type {
   AssignmentInfo,
   Exam,
   ExamCategory,
+  QuestionResult,
   GradeLevel,
   LiveRoomState,
   NotificationItem,
@@ -92,16 +93,22 @@ export function apiSaveSubmission(payload: {
   grade: GradeLevel;
   category: ExamCategory;
   mode: 'exam' | 'practice';
-  score: number;
-  correctCount: number;
-  totalQuestions: number;
   durationSeconds: number;
   answers: Record<string, UserAnswer>;
-}): Promise<{ id: string; submittedAt: string; published: boolean }> {
+}): Promise<SubmitResponse> {
   return request('/api/submissions', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+export interface SubmitResponse {
+  id: string;
+  submittedAt: string;
+  published: boolean;
+  /** Chỉ có khi kết quả được công bố ngay: điểm do server chấm + đề đầy đủ để xem lời giải */
+  result?: { score: number; correctCount: number; totalQuestions: number; results: QuestionResult[] };
+  exam?: Exam;
 }
 
 export function fetchTeacherDashboard(): Promise<{
@@ -153,6 +160,20 @@ export function fetchSubmissionDetail(submissionId: string): Promise<{ submissio
 
 export function fetchStoredExams(): Promise<{ exams: StoredExamDto[] }> {
   return request('/api/exams');
+}
+
+/** Kho đề mặc định kèm đáp án: chỉ gia sư (hoặc bản chạy thử không có DB) mới tải được. */
+export function fetchBuiltInExams(): Promise<{ exams: Exam[] }> {
+  return request('/api/exams/builtin');
+}
+
+/** Đề để làm bài. Học sinh nhận bản không kèm đáp án (exam.isPaper = true), gia sư nhận bản đầy đủ. */
+export function fetchExamPaper(examId: string): Promise<{ exam: Exam }> {
+  return request(`/api/exams/paper/${encodeURIComponent(examId)}`);
+}
+
+export function fetchRandomExam(grade: GradeLevel, seed: number): Promise<{ exam: Exam }> {
+  return request(`/api/exams/random/${grade}/${seed}`);
 }
 
 export function apiSaveExam(exam: Exam): Promise<{ stored: StoredExamDto }> {
@@ -215,7 +236,7 @@ export function apiDeleteTheoryNote(noteId: string): Promise<{ ok: boolean }> {
   return request(`/api/teacher/theory/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
 }
 
-export function fetchStudentSubmissionDetail(submissionId: string): Promise<{ submission: SubmissionRecord }> {
+export function fetchStudentSubmissionDetail(submissionId: string): Promise<{ submission: SubmissionRecord; exam: Exam | null }> {
   return request(`/api/student/submissions/${encodeURIComponent(submissionId)}`);
 }
 

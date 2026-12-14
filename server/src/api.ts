@@ -2,7 +2,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AccountPublic, Exam, GradeLevel, Question, SubjectId, UserRole } from '../../shared/types.js';
 import { gradeExam } from '../../shared/scoring.js';
 import { UserError } from './errors.js';
-import { resolveExam, sanitizeAnswers } from './examResolver.js';
+import { resolveExam, sanitizeAnswers, toPaperExam } from './examResolver.js';
+import { generateCustomMathExam, getAllExams } from '../../shared/content/index.js';
+import { gzipSync } from 'node:zlib';
 import {
   checkRateLimit,
   clearSessionCookie,
@@ -51,6 +53,7 @@ import {
   getLiveRoomStateForUser,
   isLiveRoomActiveForTeacher,
   registerLiveClient,
+  setRoomSpotlightExam,
   type LiveActionPayload,
 } from './liveRoom.js';
 
@@ -58,6 +61,30 @@ function sendJson(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(body));
 }
+
+// Kho đề mặc định (kèm đáp án) chỉ dành cho gia sư: dựng sẵn 1 lần, nén gzip để tải nhanh
+let builtInCache: { json: string; gz: Buffer } | null = null;
+function getBuiltInPayload() {
+  if (!builtInCache) {
+    const json = JSON.stringify({ exams: getAllExams() });
+    builtInCache = { json, gz: gzipSync(json) };
+  }
+  return builtInCache;
+}
+
+function sendBuiltIn(req: IncomingMessage, res: ServerResponse) {
+  const payload = getBuiltInPayload();
+  const acceptsGzip = /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''));
+  res.writeHead(200, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'private, no-store',
+    vary: 'Accept-Encoding, Cookie',
+    ...(acceptsGzip ? { 'content-encoding': 'gzip' } : {}),
+  });
+  res.end(acceptsGzip ? payload.gz : payload.json);
+}
+
+const RANDOM_PATH = /^\/api\/exams\/random\/([6-9])\/(\d{1,9})$/;
 
 async function readJson<T>(req: IncomingMessage, maxBytes = 1024 * 1024): Promise<T> {
   const chunks: Buffer[] = [];
@@ -148,6 +175,38 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, path:
       });
     }
 
+    // --- NỘI DUNG ĐỀ ---
+    // Có DB: kho đề đầy đủ (kèm đáp án) chỉ dành cho gia sư. Không có DB (chạy thử cục bộ): ai cũng xem được.
+    if (req.method === 'GET' && (path === '/api/exams/builtin' || RANDOM_PATH.test(path) || path.startsWith('/api/exams/paper/'))) {
+      const viewer = isDbEnabled() ? (await getCurrentUser(req))?.user ?? null : null;
+      const fullAccess = !isDbEnabled() || viewer?.role === 'teacher';
+
+      if (path === '/api/exams/builtin') {
+        if (!fullAccess) return sendJson(res, 403, { error: 'Chỉ gia sư mới xem được kho đề.' });
+        return sendBuiltIn(req, res);
+      }
+
+      const rnd = RANDOM_PATH.exec(path);
+      if (rnd) {
+        if (!fullAccess) return sendJson(res, 403, { error: 'Chỉ gia sư mới tạo được đề ngẫu nhiên.' });
+        return sendJson(res, 200, { exam: generateCustomMathExam(Number(rnd[1]) as GradeLevel, Number(rnd[2])) });
+      }
+
+      // Đề để làm bài: gia sư nhận bản đầy đủ, học sinh chỉ nhận đề đã được giao và KHÔNG kèm đáp án
+      const examId = cleanId(decodeURIComponent(path.slice('/api/exams/paper/'.length)));
+      if (!examId) return sendJson(res, 400, { error: 'Mã đề không hợp lệ.' });
+      if (fullAccess) {
+        const exam = await resolveExam(viewer?.id ?? null, examId);
+        return exam ? sendJson(res, 200, { exam }) : sendJson(res, 404, { error: 'Không tìm thấy đề kiểm tra.' });
+      }
+      if (!viewer) return sendJson(res, 401, { error: 'Vui lòng đăng nhập để làm bài.' });
+      const allowed = await listAssignedExamIdsForStudent(viewer);
+      if (!allowed.has(examId)) return sendJson(res, 403, { error: 'Đề kiểm tra này chưa được gia sư giao cho bạn.' });
+      const exam = await resolveExam(viewer.teacherId, examId);
+      if (!exam) return sendJson(res, 404, { error: 'Không tìm thấy đề kiểm tra.' });
+      return sendJson(res, 200, { exam: toPaperExam(exam) });
+    }
+
     if (!isDbEnabled()) {
       if (path === '/api/exams' && req.method === 'GET') {
         return sendJson(res, 200, { exams: [] });
@@ -162,10 +221,8 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, path:
       if (sess.user.role === 'teacher') {
         return sendJson(res, 200, { exams: await listStoredExamsForTeacher(sess.user.id) });
       }
-      // Học sinh chỉ nhận bản đề đã được giao cho mình, không thấy kho đề riêng của gia sư
-      const allowed = await listAssignedExamIdsForStudent(sess.user);
-      const rows = (await listStoredExamsForTeacher(sess.user.teacherId)).filter((r) => allowed.has(r.exam.id));
-      return sendJson(res, 200, { exams: rows });
+      // Học sinh không nhận kho đề (kèm đáp án); khi làm bài sẽ tải bản đề không đáp án qua /api/exams/paper/:id
+      return sendJson(res, 200, { exams: [] });
     }
 
     // --- AUTH ---
@@ -335,6 +392,12 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, path:
         return sendJson(res, 429, { error: 'Thao tác quá nhanh, vui lòng chậm lại.' });
       }
       const action = await readJson<LiveActionPayload>(req, 3 * 1024 * 1024);
+      if (action.type === 'set-spotlight' && user.role === 'teacher') {
+        const spotId = action.examId ? cleanId(action.examId) : '';
+        const spotExam = spotId ? await resolveExam(user.id, spotId) : null;
+        if (spotId && !spotExam) return sendJson(res, 404, { error: 'Không tìm thấy đề để chiếu.' });
+        setRoomSpotlightExam(user.id, spotExam);
+      }
       const result = applyLiveAction(user, action);
       if (!result.ok) return sendJson(res, 403, { error: result.error });
       return sendJson(res, 200, { ok: true });
@@ -351,7 +414,9 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, path:
       const subId = decodeURIComponent(path.slice('/api/student/submissions/'.length));
       const submission = await getSubmissionForStudent(user.id, subId);
       if (!submission) return sendJson(res, 404, { error: 'Không tìm thấy bài làm.' });
-      return sendJson(res, 200, { submission });
+      // Kết quả đã công bố: gửi kèm đề đầy đủ để xem đáp án & lời giải
+      const exam = await resolveExam(user.role === 'teacher' ? user.id : user.teacherId, submission.examId);
+      return sendJson(res, 200, { submission, exam });
     }
 
     // Student dashboard
@@ -398,7 +463,18 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, path:
         durationSeconds: Math.max(1, Math.min(maxDuration, Math.round(Number(body.durationSeconds) || 1))),
         answers,
       });
-      return sendJson(res, 201, saved);
+      // Chỉ trả đáp án/lời giải khi kết quả được công bố ngay; chế độ "chờ gia sư" thì không trả gì
+      if (!saved.published) return sendJson(res, 201, saved);
+      return sendJson(res, 201, {
+        ...saved,
+        result: {
+          score: graded.score,
+          correctCount: graded.correctCount,
+          totalQuestions: graded.totalQuestions,
+          results: graded.results,
+        },
+        exam,
+      });
     }
 
     // --- TEACHER ROUTES ---

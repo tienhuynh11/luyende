@@ -161,6 +161,8 @@ export interface LiveRoomState {
   currentPageIndex: number;
   messages: LiveChatMessage[];
   participants: Array<{ id: string; name: string; role: UserRole }>;
+  /** Câu hỏi đang chiếu: học sinh chỉ nhận đáp án/lời giải khi gia sư bấm Hiện giải */
+  spotlight?: { examId: string; title: string; total: number; question: Question } | null;
 }
 
 export interface SubjectMeta {
@@ -245,6 +247,8 @@ export interface Exam {
   topics: string[];
   questions: Question[];
   sourceNote?: string;
+  /** true = bản đề gửi cho học sinh khi làm bài, đã bỏ đáp án và lời giải */
+  isPaper?: boolean;
 }
 
 export type UserAnswer =

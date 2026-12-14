@@ -46,3 +46,36 @@ export function sanitizeAnswers(exam: Exam, raw: unknown): Record<string, UserAn
   }
   return out;
 }
+
+/**
+ * Bản câu hỏi gửi cho học sinh khi đang làm bài: bỏ hết đáp án, lời giải.
+ * Các trường đáp án bắt buộc theo kiểu dữ liệu được thay bằng giá trị trung tính không mang thông tin.
+ */
+export function toPaperQuestion(q: Question): Question {
+  const base = {
+    id: q.id,
+    prompt: q.prompt,
+    topic: q.topic,
+    difficulty: q.difficulty,
+    explanation: '',
+    ...(q.image ? { image: q.image, imageAlt: q.imageAlt } : {}),
+  };
+  switch (q.type) {
+    case 'mcq':
+      return { ...base, type: 'mcq', options: q.options, correctIndex: -1 as unknown as 0 };
+    case 'multi-select':
+      return { ...base, type: 'multi-select', options: q.options, correctIndices: [] };
+    case 'true-false':
+      return {
+        ...base,
+        type: 'true-false',
+        statements: q.statements.map((s) => ({ label: s.label, text: s.text, isTrue: false })) as typeof q.statements,
+      };
+    case 'short-answer':
+      return { ...base, type: 'short-answer', acceptedAnswers: [], displayAnswer: '', ...(q.unit ? { unit: q.unit } : {}) };
+  }
+}
+
+export function toPaperExam(exam: Exam): Exam {
+  return { ...exam, isPaper: true, questions: exam.questions.map(toPaperQuestion) };
+}

@@ -2,12 +2,14 @@ import type { ServerResponse } from 'node:http';
 import type {
   AccountPublic,
   BoardPage,
+  Exam,
   LiveChatMessage,
   LiveRoomState,
   WhiteboardItem,
   WhiteboardPoint,
 } from '../../shared/types.js';
 import { generateId } from './auth.js';
+import { toPaperQuestion } from './examResolver.js';
 
 interface SseClient {
   id: string;
@@ -18,6 +20,8 @@ interface SseClient {
 interface RoomInstance {
   state: LiveRoomState;
   clients: Map<string, SseClient>;
+  /** Nội dung đầy đủ của đề đang chiếu, chỉ giữ trên server */
+  spotlightExam: Exam | null;
 }
 
 // Mỗi giáo viên có 1 phòng dạy hoàn toàn tách biệt (multi-tenant isolation)
@@ -37,6 +41,7 @@ function getOrCreateRoom(teacherId: string): RoomInstance {
   if (!room) {
     room = {
       clients: new Map(),
+      spotlightExam: null,
       state: {
         active: false,
         hostName: '',
@@ -116,7 +121,22 @@ function sanitizeStateForUser(room: RoomInstance, user: AccountPublic): LiveRoom
       participants: [],
     };
   }
-  return room.state;
+  return { ...room.state, spotlight: buildSpotlight(room, user) };
+}
+
+function buildSpotlight(room: RoomInstance, user: AccountPublic): LiveRoomState['spotlight'] {
+  const exam = room.spotlightExam;
+  if (!exam || room.state.examId !== exam.id || exam.questions.length === 0) return null;
+  const idx = Math.max(0, Math.min(exam.questions.length - 1, room.state.questionIndex));
+  const q = exam.questions[idx];
+  // Học sinh chỉ thấy đáp án/lời giải khi gia sư bấm Hiện giải
+  const question = user.role === 'teacher' || room.state.showSolution ? q : toPaperQuestion(q);
+  return { examId: exam.id, title: exam.title, total: exam.questions.length, question };
+}
+
+/** Gia sư chọn đề để chiếu: server tự nạp nội dung đề (api.ts gọi trước khi xử lý set-spotlight). */
+export function setRoomSpotlightExam(teacherId: string, exam: Exam | null) {
+  getOrCreateRoom(teacherId).spotlightExam = exam;
 }
 
 export function isLiveRoomActiveForTeacher(teacherId: string | null): {
@@ -286,8 +306,13 @@ export function applyLiveAction(user: AccountPublic, action: LiveActionPayload):
 
   if (action.type === 'set-spotlight') {
     if (user.role !== 'teacher') return { ok: false, error: 'Chỉ gia sư mới điều khiển câu hỏi đang chiếu.' };
-    state.examId = action.examId;
-    if (typeof action.questionIndex === 'number') state.questionIndex = Math.max(0, action.questionIndex);
+    const exam = room.spotlightExam;
+    state.examId = exam && action.examId === exam.id ? exam.id : null;
+    if (!state.examId) room.spotlightExam = null;
+    if (typeof action.questionIndex === 'number' && Number.isFinite(action.questionIndex)) {
+      const max = exam ? exam.questions.length - 1 : 0;
+      state.questionIndex = Math.max(0, Math.min(max, Math.floor(action.questionIndex)));
+    }
     if (typeof action.showSolution === 'boolean') state.showSolution = action.showSolution;
     broadcastStatePerRole(room);
     return { ok: true };

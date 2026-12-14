@@ -2,12 +2,11 @@ import { Eye, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { gradeExam } from '@shared/scoring';
-import { CATEGORY_LABELS, type GradeLevel, type SubmissionRecord } from '@shared/types';
+import { CATEGORY_LABELS, type Exam, type GradeLevel, type SubmissionRecord } from '@shared/types';
 import { MathText } from '../components/MathText';
 import { QuestionCard } from '../components/QuestionCard';
 import { fetchStudentDashboard, fetchStudentSubmissionDetail } from '../lib/api';
 import { useAuth } from '../lib/authContext';
-import { useExams } from '../lib/examStore';
 
 function formatDuration(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -19,7 +18,6 @@ export function HistoryPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, loading: authLoading } = useAuth();
-  const { getExam } = useExams();
 
   const viewParam = searchParams.get('xem') ?? '';
 
@@ -27,6 +25,8 @@ export function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [gradeFilter, setGradeFilter] = useState<'all' | GradeLevel>('all');
   const [viewSub, setViewSub] = useState<SubmissionRecord | null>(null);
+  // Đề đầy đủ (kèm lời giải) do server gửi, chỉ khi bài đã được công bố điểm
+  const [viewExam, setViewExam] = useState<Exam | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -43,7 +43,8 @@ export function HistoryPage() {
 
   const openSubmission = useCallback(async (id: string) => {
     try {
-      const { submission } = await fetchStudentSubmissionDetail(id);
+      const { submission, exam } = await fetchStudentSubmissionDetail(id);
+      setViewExam(exam && !exam.isPaper ? exam : null);
       setViewSub(submission);
     } catch (err) {
       alert((err as Error).message);
@@ -100,7 +101,6 @@ export function HistoryPage() {
     );
   }
 
-  const viewExam = viewSub ? getExam(viewSub.examId) : undefined;
   const viewGraded = viewSub && viewExam && viewSub.answers ? gradeExam(viewExam, viewSub.answers) : null;
 
   return (
