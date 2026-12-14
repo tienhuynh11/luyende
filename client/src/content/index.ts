@@ -4,6 +4,7 @@ import { GRADE_6_CONFIG, GRADE_6_EXAMS } from './toan/grade6';
 import { GRADE_7_CONFIG, GRADE_7_EXAMS } from './toan/grade7';
 import { GRADE_8_CONFIG, GRADE_8_EXAMS } from './toan/grade8';
 import { GRADE_9_CONFIG, GRADE_9_EXAMS } from './toan/grade9';
+import { TIENG_ANH_8_EXAMS } from './tieng-anh/grade8';
 import { buildGradeExams, type GradeGeneratorConfig } from './toan/helpers';
 
 export { SUBJECTS, getSubjectMeta };
@@ -17,7 +18,7 @@ const EXAMS_BY_SUBJECT: Record<SubjectId, Record<GradeLevel, Exam[]>> = {
     9: GRADE_9_EXAMS,
   },
   'ngu-van': { 6: [], 7: [], 8: [], 9: [] },
-  'tieng-anh': { 6: [], 7: [], 8: [], 9: [] },
+  'tieng-anh': { 6: [], 7: [], 8: TIENG_ANH_8_EXAMS, 9: [] },
   khtn: { 6: [], 7: [], 8: [], 9: [] },
   'ls-dl': { 6: [], 7: [], 8: [], 9: [] },
 };

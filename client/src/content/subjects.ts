@@ -23,10 +23,10 @@ export const SUBJECTS: SubjectMeta[] = [
     id: 'tieng-anh',
     name: 'Tiếng Anh',
     shortName: 'Anh',
-    description: 'Ngữ pháp, Từ vựng, Phát âm & Đọc hiểu Global Success (sắp bổ sung)',
+    description: 'Ngữ pháp, Từ vựng, Giao tiếp & Viết lại câu THCS',
     icon: 'Aa',
     color: '#2b598a',
-    available: false,
+    available: true,
   },
   {
     id: 'khtn',
