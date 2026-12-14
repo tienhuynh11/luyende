@@ -45,6 +45,10 @@ function sa(
   };
 }
 
+function withImage<T extends McqQuestion | ShortAnswerQuestion>(q: T, image: string, imageAlt: string): T {
+  return { ...q, image, imageAlt };
+}
+
 const WORD_FORM = '**Use the correct form of the word given.**\n';
 const REWRITE = '**Rewrite the sentence so that it means almost the same.** Chỉ gõ phần còn thiếu sau từ cho sẵn.\n';
 
@@ -176,18 +180,18 @@ export const TA8_ON_TAP_HK1: Exam = {
       'Cấu trúc **by + phương tiện** (by plane, by bus, by train) **không dùng mạo từ**.',
       TOPICS.NGU_PHAP,
     ),
-    mcq(
+    withImage(mcq(
       14,
-      '**What does this sign mean?**\n(Biển báo: hình tròn có gạch chéo, bên trong là một người đang thả rác xuống đất.)',
+      '**What does this sign mean?**',
       ['No crossing allowed.', 'No littering.', 'No walking allowed.', 'No entry for pedestrians.'],
       1,
       'Biển cấm hình người thả rác xuống đất nghĩa là **No littering** (cấm xả rác).',
       TOPICS.BIEN_BAO,
       'nhan-biet',
-    ),
-    mcq(
+    ), '/images/signs/no-littering.svg', 'Biển báo hình tròn có gạch chéo, bên trong là một người đang thả rác xuống đất'),
+    withImage(mcq(
       15,
-      '**What does the sign say?**\n(Biển báo: hình pháo hoa bị gạch chéo, bên dưới ghi "NO FIREWORKS ALLOWED".)',
+      '**What does the sign say?**',
       [
         'Visitors can buy fireworks at the festival entrance.',
         'People are not allowed to light fireworks in this area.',
@@ -198,7 +202,7 @@ export const TA8_ON_TAP_HK1: Exam = {
       '"No fireworks allowed" là không được phép đốt pháo hoa. Câu cùng nghĩa là **People are not allowed to light fireworks in this area.**',
       TOPICS.BIEN_BAO,
       'nhan-biet',
-    ),
+    ), '/images/signs/no-fireworks.svg', 'Biển báo pháo hoa bị gạch chéo, bên dưới ghi NO FIREWORKS ALLOWED'),
 
     // ===== Phần 2: Word form (7 câu) =====
     sa(

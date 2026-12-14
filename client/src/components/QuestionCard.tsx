@@ -1,6 +1,7 @@
 import { Bookmark, CheckCircle2, HelpCircle, XCircle } from 'lucide-react';
 import { DIFFICULTY_LABELS, type Question, type QuestionResult, type UserAnswer } from '@shared/types';
 import { MathText } from './MathText';
+import { QuestionImage } from './QuestionImage';
 
 interface QuestionCardProps {
   question: Question;
@@ -86,6 +87,8 @@ export function QuestionCard({
       <div className="q-prompt">
         <MathText text={question.prompt} />
       </div>
+
+      <QuestionImage src={question.image} alt={question.imageAlt} />
 
       {/* PHẦN I: MCQ */}
       {question.type === 'mcq' && (

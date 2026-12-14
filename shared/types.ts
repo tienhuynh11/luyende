@@ -173,7 +173,13 @@ export interface SubjectMeta {
   available: boolean;
 }
 
-export interface McqQuestion {
+/** Ảnh minh họa kèm câu hỏi: đường dẫn nội bộ (/images/...) hoặc data:image/... đã nén */
+export interface QuestionMedia {
+  image?: string;
+  imageAlt?: string;
+}
+
+export interface McqQuestion extends QuestionMedia {
   id: string;
   type: 'mcq';
   prompt: string;
@@ -190,7 +196,7 @@ export interface TrueFalseStatement {
   isTrue: boolean;
 }
 
-export interface TrueFalseQuestion {
+export interface TrueFalseQuestion extends QuestionMedia {
   id: string;
   type: 'true-false';
   prompt: string;
@@ -200,7 +206,7 @@ export interface TrueFalseQuestion {
   difficulty: DifficultyLevel;
 }
 
-export interface ShortAnswerQuestion {
+export interface ShortAnswerQuestion extends QuestionMedia {
   id: string;
   type: 'short-answer';
   prompt: string;
@@ -212,7 +218,7 @@ export interface ShortAnswerQuestion {
   difficulty: DifficultyLevel;
 }
 
-export interface MultiSelectQuestion {
+export interface MultiSelectQuestion extends QuestionMedia {
   id: string;
   type: 'multi-select';
   prompt: string;

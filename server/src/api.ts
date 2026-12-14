@@ -495,7 +495,8 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, path:
       }
 
       if (path === '/api/teacher/exams' && req.method === 'POST') {
-        const body = await readJson<{ exam?: Exam }>(req);
+        // Đề có thể kèm ảnh câu hỏi đã nén (data:image/jpeg), nên cho phép tối đa 8 MB
+        const body = await readJson<{ exam?: Exam }>(req, 8 * 1024 * 1024);
         const exam = body.exam;
         if (!exam || !exam.title?.trim() || !isValidGrade(Number(exam.grade)) || !Array.isArray(exam.questions) || exam.questions.length === 0) {
           return sendJson(res, 400, { error: 'Đề kiểm tra cần có tiêu đề, khối lớp (6-9) và ít nhất 1 câu hỏi.' });

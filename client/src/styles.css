@@ -2733,3 +2733,50 @@ h3 {
     grid-column: 1 / -1;
   }
 }
+
+/* Hình minh họa trong câu hỏi */
+.q-image {
+  margin: 0 0 14px;
+  display: flex;
+  justify-content: center;
+}
+
+.q-image img {
+  display: block;
+  max-width: min(100%, 320px);
+  max-height: 260px;
+  width: auto;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 8px;
+  object-fit: contain;
+}
+
+.spotlight-prompt + .q-image img {
+  max-width: min(100%, 420px);
+  max-height: 340px;
+}
+
+.q-image-edit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.q-image-edit .q-image {
+  margin: 0;
+  justify-content: flex-start;
+}
+
+.q-image-upload {
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.q-image-upload:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

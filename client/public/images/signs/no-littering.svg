@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Biển cấm xả rác">
+  <rect width="240" height="240" fill="#ffffff"/>
+  <!-- Người -->
+  <g fill="#1a1a1a">
+    <circle cx="128" cy="52" r="15"/>
+    <path d="M110 74 h36 a8 8 0 0 1 8 8 v58 a7 7 0 0 1 -14 0 v-46 h-4 v104 a9 9 0 0 1 -18 0 v-58 h-4 v58 a9 9 0 0 1 -18 0 v-104 h-4 v26 l-14 16 a7 7 0 0 1 -11 -9 l11 -13 v-32 a8 8 0 0 1 8 -8 z"/>
+    <!-- Rác rơi -->
+    <rect x="72" y="132" width="11" height="11" transform="rotate(20 77 137)"/>
+    <rect x="86" y="152" width="9" height="9" transform="rotate(-15 90 156)"/>
+    <rect x="66" y="166" width="12" height="12" transform="rotate(35 72 172)"/>
+    <rect x="84" y="182" width="8" height="8" transform="rotate(10 88 186)"/>
+  </g>
+  <!-- Vòng cấm -->
+  <circle cx="120" cy="120" r="104" fill="none" stroke="#1a1a1a" stroke-width="16"/>
+  <line x1="46" y1="46" x2="194" y2="194" stroke="#1a1a1a" stroke-width="16" stroke-linecap="round"/>
+</svg>

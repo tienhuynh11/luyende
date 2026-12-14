@@ -50,6 +50,7 @@ import type {
   WhiteboardTool,
 } from '@shared/types';
 import { MathText } from '../components/MathText';
+import { QuestionImage } from '../components/QuestionImage';
 import { apiSendLiveAction, fetchLiveState } from '../lib/api';
 import { useAuth } from '../lib/authContext';
 import { useExams } from '../lib/examStore';
@@ -902,6 +903,8 @@ export function LiveClassPage() {
           <div className="spotlight-prompt">
             <MathText text={spotlightQuestion.prompt} />
           </div>
+
+          <QuestionImage src={spotlightQuestion.image} alt={spotlightQuestion.imageAlt} />
 
           {spotlightQuestion.type === 'mcq' && (
             <div className="spotlight-opts">

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, ImagePlus, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -18,6 +18,7 @@ import {
   type TrueFalseQuestion,
 } from '@shared/types';
 import { MathText } from '../components/MathText';
+import { QuestionImage, compressQuestionImage, isSafeQuestionImage } from '../components/QuestionImage';
 import { SUBJECTS } from '../content';
 import { apiDeleteOrHideExam, apiSaveExam } from '../lib/api';
 import { useAuth } from '../lib/authContext';
@@ -522,6 +523,48 @@ export function ExamEditorPage() {
                   <div className="preview-box">
                     <MathText text={q.prompt} />
                   </div>
+                )}
+              </div>
+
+              <div className="field q-image-field" style={{ marginBottom: 10 }}>
+                <label>Hình minh họa (không bắt buộc)</label>
+                {isSafeQuestionImage(q.image) ? (
+                  <div className="q-image-edit">
+                    <QuestionImage src={q.image} alt={q.imageAlt} />
+                    <input
+                      className="sa-input"
+                      placeholder="Mô tả ngắn cho ảnh (hỗ trợ trình đọc màn hình)"
+                      value={q.imageAlt ?? ''}
+                      onChange={(e) => updateQuestion(idx, { ...q, imageAlt: e.target.value })}
+                    />
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      onClick={() => updateQuestion(idx, { ...q, image: undefined, imageAlt: undefined })}
+                    >
+                      <Trash2 size={14} /> Xóa ảnh
+                    </button>
+                  </div>
+                ) : (
+                  <label className="btn-secondary btn-sm q-image-upload">
+                    <ImagePlus size={14} /> Thêm ảnh
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        try {
+                          const dataUrl = await compressQuestionImage(file);
+                          updateQuestion(idx, { ...q, image: dataUrl });
+                        } catch (err) {
+                          alert(err instanceof Error ? err.message : 'Không thêm được ảnh.');
+                        }
+                      }}
+                    />
+                  </label>
                 )}
               </div>
 
