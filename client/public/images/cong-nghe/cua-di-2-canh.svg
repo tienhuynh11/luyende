@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 110" role="img" aria-label="Ký hiệu bộ phận ngôi nhà trên bản vẽ mặt bằng">
+  <rect width="240" height="110" fill="#ffffff"/>
+  <defs>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#1a1a1a" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+  <g stroke="#1a1a1a" stroke-width="2">
+    <rect x="10" y="22" width="70" height="16" fill="url(#hatch)"/>
+    <rect x="160" y="22" width="70" height="16" fill="url(#hatch)"/>
+  </g>
+  <g stroke="#1a1a1a" stroke-width="2.5" fill="none" stroke-linecap="round">
+    <line x1="80" y1="38" x2="92" y2="76"/>
+    <line x1="160" y1="38" x2="148" y2="76"/>
+  </g>
+  <g stroke="#1a1a1a" stroke-width="1.5" fill="none">
+    <path d="M92 76 A40 40 0 0 0 120 38"/>
+    <path d="M148 76 A40 40 0 0 1 120 38"/>
+  </g>
+</svg>

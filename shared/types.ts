@@ -1,4 +1,4 @@
-export type SubjectId = 'toan' | 'ngu-van' | 'tieng-anh' | 'khtn' | 'ls-dl';
+export type SubjectId = 'toan' | 'ngu-van' | 'tieng-anh' | 'khtn' | 'ls-dl' | 'cong-nghe';
 
 export type GradeLevel = 6 | 7 | 8 | 9;
 

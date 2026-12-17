@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 190" role="img" aria-label="Vật thể với ba hướng chiếu A, B, C và ba hình chiếu đánh số 1, 2, 3">
+  <rect width="640" height="190" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1a1a1a"/>
+    </marker>
+  </defs>
+  <g stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round">
+    <polygon points="40,95 150,65 200,80 90,110" fill="#d9d9d9"/>
+    <polygon points="90,110 200,80 200,112 90,142" fill="#8c8c8c"/>
+    <polygon points="40,95 90,110 90,142 40,127" fill="#b3b3b3"/>
+  </g>
+  <g stroke="#1a1a1a" stroke-width="2" fill="none">
+    <line x1="122" y1="18" x2="122" y2="82" marker-end="url(#ah)"/>
+    <line x1="2" y1="112" x2="38" y2="112" marker-end="url(#ah)"/>
+    <line x1="205" y1="165" x2="160" y2="132" marker-end="url(#ah)"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="16" font-style="italic" fill="#1a1a1a">
+    <text x="130" y="28">B</text>
+    <text x="6" y="104">C</text>
+    <text x="208" y="178">A</text>
+  </g>
+  <g stroke="#1a1a1a" stroke-width="2.5" fill="none">
+    <rect x="245" y="100" width="150" height="45"/>
+    <rect x="425" y="58" width="40" height="87"/>
+    <line x1="425" y1="101" x2="465" y2="101"/>
+    <polygon points="495,145 625,145 625,55 495,98"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#1a1a1a" text-anchor="middle">
+    <text x="320" y="90">1</text>
+    <text x="445" y="46">3</text>
+    <text x="548" y="62">2</text>
+  </g>
+</svg>

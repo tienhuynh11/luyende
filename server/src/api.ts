@@ -122,7 +122,7 @@ function isValidGrade(g: unknown): g is GradeLevel {
   return g === 6 || g === 7 || g === 8 || g === 9;
 }
 
-const SUBJECT_IDS: readonly SubjectId[] = ['toan', 'ngu-van', 'tieng-anh', 'khtn', 'ls-dl'];
+const SUBJECT_IDS: readonly SubjectId[] = ['toan', 'ngu-van', 'tieng-anh', 'khtn', 'ls-dl', 'cong-nghe'];
 const QUESTION_TYPES = new Set(['mcq', 'multi-select', 'true-false', 'short-answer']);
 
 function cleanId(raw: unknown, max = 80): string {

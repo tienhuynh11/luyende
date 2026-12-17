@@ -46,6 +46,15 @@ export const SUBJECTS: SubjectMeta[] = [
     color: '#8c6219',
     available: false,
   },
+  {
+    id: 'cong-nghe',
+    name: 'Công nghệ',
+    shortName: 'CN',
+    description: 'Bản vẽ kĩ thuật, Bản vẽ nhà & Vật liệu cơ khí THCS',
+    icon: '△',
+    color: '#4d5a1e',
+    available: true,
+  },
 ];
 
 export function getSubjectMeta(id: string): SubjectMeta | undefined {
